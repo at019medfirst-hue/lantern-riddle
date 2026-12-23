@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
+  <title>元宵猜燈謎・杏一商場健康過好節</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg-paper: #FFF9F0;
+      --lantern-red: #C23B2B;
+      --lantern-dark: #9B2619;
+      --amber-gold: #D9822B;
+      --soft-gold: #F7D99E;
+      --health-teal: #2E7D6F;
+      --ink-dark: #3B2A22;
+      --ink-muted: #6E5649;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    html.font-large {
+      font-size: 18.5px;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(217, 130, 43, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(194, 59, 43, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(46, 125, 111, 0.06) 0%, transparent 45%);
+      color: var(--ink-dark);
+      min-height: 100vh;
+    }
+
+    /* Gentle lantern sway */
+    @keyframes sway {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+    .lantern-sway {
+      transform-origin: top center;
+      animation: sway 3.8s ease-in-out infinite;
+    }
+    .lantern-sway-delay {
+      transform-origin: top center;
+      animation: sway 4.2s ease-in-out infinite;
+      animation-delay: 1.1s;
+    }
+
+    /* Soft float for tangyuan */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .float-soft {
+      animation: floatSoft 3s ease-in-out infinite;
+    }
+
+    /* Anti-screenshot live shimmer for verification badge */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .anti-fake-banner {
+      background: linear-gradient(
+        110deg,
+        #1e6b5e 0%,
+        #2e7d6f 35%,
+        #53a99a 50%,
+        #2e7d6f 65%,
+        #1e6b5e 100%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 3.2s linear infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      70% { transform: scale(1.12); opacity: 0; }
+      100% { transform: scale(1.12); opacity: 0; }
+    }
+    .pulse-ring::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 3px solid rgba(46, 125, 111, 0.55);
+      animation: pulseRing 2s ease-out infinite;
+      pointer-events: none;
+    }
+
+    /* Subtle shake for wrong answer */
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake {
+      animation: shakeX 0.4s ease-in-out;
+    }
+
+    /* Option card hover & active feel */
+    .option-btn {
+      transition: transform 0.14s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .option-btn:not(:disabled):active {
+      transform: scale(0.98);
+    }
+
+    /* Stamp pop animation */
+    @keyframes stampPop {
+      0% { transform: scale(2.1) rotate(-18deg); opacity: 0; }
+      60% { transform: scale(0.95) rotate(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+    }
+    .stamp-pop {
+      animation: stampPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Rotating anti-fake dot ring */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow {
+      animation: spinSlow 14s linear infinite;
+    }
+
+    /* Soft reveal */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up {
+      animation: fadeUp 0.38s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200">
+  <div class="mx-auto max-w-md min-h-screen flex flex-col px-4 py-4 sm:py-6">
+
+    <!-- Top Utility Bar -->
+    <header class="flex items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#C23B2B] text-white text-sm font-bold shadow-sm">燈</span>
+        <div class="leading-tight min-w-0">
+          <div class="text-xs font-semibold tracking-wider text-[#C23B2B] truncate">杏一商場・美食廣場</div>
+          <div class="text-[11px] text-[#6E5649] truncate">元宵節猜燈謎同樂</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="soundToggle" type="button" aria-label="切換音效"
+          class="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-white/90 px-2.5 py-1.5 text-xs font-medium text-[#5A4336] shadow-sm hover:bg-amber-50 active:scale-95 transition">
+          <span id="soundIcon">🔇</span>
+          <span id="soundLabel">靜音</span>
+        </button>
+        <button id="fontToggle" type="button" aria-label="切換字體大小"
+          class="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-[#5A4336] shadow-sm hover:bg-amber-50 active:scale-95 transition">
+          <span id="fontLabel">字放大</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Festive Hero Banner with Inline SVG Lanterns -->
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C23B2B] via-[#B43223] to-[#8F2115] px-5 pt-4 pb-5 text-white shadow-lg mb-4">
+      <!-- Decorative Lantern Left -->
+      <svg class="lantern-sway pointer-events-none absolute -top-1 left-3 w-10 h-16 opacity-90" viewBox="0 0 60 100" fill="none" aria-hidden="true">
+        <line x1="30" y1="0" x2="30" y2="16" stroke="#F7D99E" stroke-width="2.5"/>
+        <rect x="21" y="15" width="18" height="6" rx="2" fill="#D9822B"/>
+        <ellipse cx="30" cy="42" rx="20" ry="22" fill="#E34E36" stroke="#F7D99E" stroke-width="1.8"/>
+        <ellipse cx="30" cy="42" rx="10" ry="21" stroke="#F7D99E" stroke-width="1" opacity="0.65"/>
+        <rect x="21" y="62" width="18" height="6" rx="2" fill="#D9822B"/>
+        <line x1="30" y1="68" x2="30" y2="86" stroke="#F7D99E" stroke-width="2"/>
+        <circle cx="30" cy="87" r="3" fill="#F7D99E"/>
+      </svg>
+
+      <!-- Decorative Lantern Right -->
+      <svg class="lantern-sway-delay pointer-events-none absolute -top-2 right-3 w-9 h-14 opacity-85" viewBox="0 0 60 100" fill="none" aria-hidden="true">
+        <line x1="30" y1="0" x2="30" y2="16" stroke="#F7D99E" stroke-width="2.5"/>
+        <rect x="22" y="15" width="16" height="5" rx="2" fill="#D9822B"/>
+        <ellipse cx="30" cy="40" rx="18" ry="20" fill="#F07B3F" stroke="#F7D99E" stroke-width="1.8"/>
+        <ellipse cx="30" cy="40" rx="9" ry="19" stroke="#F7D99E" stroke-width="1" opacity="0.65"/>
+        <rect x="22" y="58" width="16" height="5" rx="2" fill="#D9822B"/>
+        <line x1="30" y1="63" x2="30" y2="82" stroke="#F7D99E" stroke-width="2"/>
+        <circle cx="30" cy="83" r="2.8" fill="#F7D99E"/>
+      </svg>
+
+      <div class="relative z-10 text-center px-6">
+        <span class="inline-block rounded-full bg-white/15 border border-amber-200/40 px-3 py-0.5 text-[11px] font-medium tracking-widest text-amber-100 mb-1.5">
+          🏮 元宵團圓・健康猜燈謎
+        </span>
+        <h1 class="text-2xl font-extrabold tracking-wide drop-shadow-sm">
+          吃得健康・猜中有禮
+        </h1>
+        <p class="mt-1 text-xs text-amber-100/95 leading-relaxed">
+          掃碼隨機抽 1 題，答對即可憑當日消費明細<br class="sm:hidden" />兌換限量元宵小禮一份
+        </p>
+      </div>
+    </div>
+
+    <!-- Main Interactive Area -->
+    <main class="flex-1 flex flex-col">
+
+      <!-- QUIZ VIEW -->
+      <section id="quizView" class="fade-up flex flex-col gap-3.5">
+        <div class="rounded-2xl border border-amber-200/90 bg-white p-5 shadow-md">
+          <!-- Question Meta -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="categoryBadge" class="inline-flex items-center gap-1 rounded-full bg-[#2E7D6F]/10 px-3 py-1 text-xs font-bold text-[#2E7D6F]">
+              健康飲食
+            </span>
+            <span id="riddleNo" class="text-xs font-semibold text-[#8A6F5F] tabular-nums">
+              隨機燈謎
+            </span>
+          </div>
+
+          <!-- Riddle Text -->
+          <div class="rounded-xl bg-[#FFF6E8] border border-amber-200/70 p-4 mb-3">
+            <p id="riddleText" class="text-lg font-bold leading-relaxed text-[#3B2A22]">
+              燈謎載入中...
+            </p>
+          </div>
+
+          <!-- Hint Toggle -->
+          <div class="mb-4">
+            <button id="hintBtn" type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C26A1B] hover:text-[#9E4F0B] underline decoration-dashed underline-offset-4 transition">
+              💡 看個小提示
+            </button>
+            <p id="hintBox" class="hidden mt-2 rounded-lg bg-amber-50 border border-amber-200/80 px-3 py-2 text-sm text-[#6E5649]">
+            </p>
+          </div>
+
+          <!-- Options -->
+          <div id="optionsList" class="grid grid-cols-1 gap-2.5"></div>
+
+          <!-- Feedback Box (for wrong answer retry or explanation) -->
+          <div id="feedbackBox" class="hidden mt-4 rounded-xl px-4 py-3 text-sm leading-relaxed"></div>
+        </div>
+
+        <!-- Secondary Action -->
+        <div class="flex items-center justify-end gap-2 px-1">
+          <button id="rulesBtn" type="button"
+            class="inline-flex items-center gap-1 text-xs font-semibold text-[#2E7D6F] hover:underline">
+            兌換規則說明 ▸
+          </button>
+        </div>
+      </section>
+
+      <!-- SUCCESS / REDEMPTION PASS VIEW -->
+      <section id="passView" class="hidden fade-up flex-col gap-3.5">
+        <div class="relative overflow-hidden rounded-2xl border-2 border-[#2E7D6F] bg-white shadow-xl">
+          <!-- Anti-screenshot shimmering live bar -->
+          <div class="anti-fake-banner px-4 py-2.5 text-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-bold tracking-wider">
+              <span class="inline-block h-2 w-2 rounded-full bg-lime-300 animate-ping"></span>
+              即時防偽通關畫面
+            </div>
+            <div id="liveClock" class="font-mono text-sm font-bold tracking-wider tabular-nums">
+              00:00:00
+            </div>
+          </div>
+
+          <div class="p-5 text-center relative">
+            <!-- Rotating subtle anti-fake emblem background -->
+            <div class="pointer-events-none mx-auto mb-2 relative h-24 w-24 flex items-center justify-center">
+              <svg class="spin-slow absolute inset-0 w-full h-full opacity-25" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#2E7D6F" stroke-width="2" stroke-dasharray="4 6"/>
+              </svg>
+              <div class="pulse-ring relative h-20 w-20 rounded-full bg-[#E8F5F1] border-2 border-[#2E7D6F] flex items-center justify-center shadow-inner">
+                <!-- Cute Tangyuan Bowl SVG -->
+                <svg class="float-soft w-12 h-12" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <path d="M12 34h40c0 12-8.5 20-20 20S12 46 12 34z" fill="#C23B2B"/>
+                  <path d="M10 34h44" stroke="#9B2619" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="24" cy="29" r="7" fill="#FFF9F0" stroke="#E5D5C0" stroke-width="1.5"/>
+                  <circle cx="38" cy="28" r="7.5" fill="#FDE8E8" stroke="#E8C2C2" stroke-width="1.5"/>
+                  <circle cx="31" cy="21" r="6.5" fill="#FFF9F0" stroke="#E5D5C0" stroke-width="1.5"/>
+                  <circle cx="22.5" cy="28.5" r="0.9" fill="#5A4336"/>
+                  <circle cx="25.5" cy="28.5" r="0.9" fill="#5A4336"/>
+                  <circle cx="36.5" cy="27.5" r="0.9" fill="#5A4336"/>
+                  <circle cx="39.5" cy="27.5" r="0.9" fill="#5A4336"/>
+                </svg>
+              </div>
+              <!-- Stamp badge -->
+              <span class="stamp-pop absolute -right-3 -bottom-1 rounded-full border-2 border-[#C23B2B] bg-[#FFF5F2] px-2 py-0.5 text-[11px] font-extrabold text-[#C23B2B] shadow-sm">
+                通關成功
+              </span>
+            </div>
+
+            <h2 class="text-2xl font-extrabold text-[#2E7D6F] tracking-wide">
+              恭喜答對！
+            </h2>
+            <p class="mt-1 text-sm text-[#5A4336]">
+              正確答案：<span id="correctAnswerText" class="font-bold text-[#C23B2B]"></span>
+            </p>
+
+            <!-- Date & Pass Code Card -->
+            <div class="mt-4 rounded-xl bg-[#F4FAF8] border border-[#2E7D6F]/30 p-3.5 text-left">
+              <div class="flex items-center justify-between border-b border-dashed border-[#2E7D6F]/30 pb-2 mb-2">
+                <span class="text-xs font-semibold text-[#4E6E67]">通關日期</span>
+                <span id="passDate" class="text-sm font-extrabold text-[#1E5249] tabular-nums">--</span>
+              </div>
+              <div class="flex items-center justify-between border-b border-dashed border-[#2E7D6F]/30 pb-2 mb-2">
+                <span class="text-xs font-semibold text-[#4E6E67]">驗證碼（防偽）</span>
+                <span id="passCode" class="font-mono text-sm font-extrabold tracking-widest text-[#C23B2B]">--</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#4E6E67]">已答對題目</span>
+                <span id="passRiddleNo" class="text-xs font-bold text-[#1E5249]">--</span>
+              </div>
+            </div>
+
+            <!-- Health Tip -->
+            <div class="mt-3 rounded-xl bg-[#FFF6E8] border border-amber-200/80 px-3.5 py-2.5 text-left">
+              <div class="text-xs font-bold text-[#C26A1B] mb-0.5">🌿 健康小叮嚀</div>
+              <p id="passHealthTip" class="text-sm text-[#4F3B30] leading-relaxed"></p>
+            </div>
+
+            <!-- Redemption Instruction -->
+            <div class="mt-3.5 rounded-xl bg-[#FEF2F0] border border-[#C23B2B]/25 p-3.5 text-left">
+              <div class="text-xs font-bold text-[#C23B2B] mb-1.5">🎁 現場兌換方式</div>
+              <ol class="text-xs text-[#4F3B30] space-y-1.5 list-decimal list-inside leading-relaxed">
+                <li>請出示<strong>【當日杏一商場發票或消費明細（擇一）】</strong>與<strong>【本通關畫面】</strong>。</li>
+                <li>至指定<strong>服務台</strong>兌換限量元宵小禮（每人每日限領 1 份，兌完為止）。</li>
+                <li>紙本發票／明細將由人員於空白處蓋章或劃記核銷（避開號碼、金額與 QR Code）。</li>
+              </ol>
+              <p class="mt-2 text-[11px] font-semibold text-[#C23B2B]">
+                ※ 核銷時請保持本畫面動態顯示（時間持續跳動），截圖無效。
+              </p>
+            </div>
+
+            <!-- Buttons -->
+            <div class="mt-4 flex flex-col gap-2">
+              <button id="celebrateAgainBtn" type="button"
+                class="w-full rounded-xl bg-[#2E7D6F] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#25675B] active:scale-[0.98] transition">
+                🎉 再撒一次慶祝彩帶
+              </button>
+              <button id="playNextBtn" type="button"
+                class="w-full rounded-xl border border-amber-300 bg-white py-2.5 text-sm font-semibold text-[#6E5649] hover:bg-amber-50 active:scale-[0.98] transition">
+                再隨機抽一題玩玩看
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WRONG ANSWER VIEW -->
+      <section id="wrongView" class="hidden fade-up flex-col gap-3.5">
+        <div class="relative overflow-hidden rounded-2xl border-2 border-[#D9822B] bg-white shadow-xl">
+          <!-- Warm amber status bar (clearly distinct from green pass bar) -->
+          <div class="bg-gradient-to-r from-[#C26A1B] to-[#D9822B] px-4 py-2.5 text-white flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-bold tracking-wider">
+              <span class="inline-block h-2 w-2 rounded-full bg-amber-100"></span>
+              尚未通關・再接再厲
+            </div>
+            <span id="wrongRiddleNo" class="text-xs font-bold tracking-wider tabular-nums opacity-95">
+              題號 #--
+            </span>
+          </div>
+
+          <div class="p-6 text-center">
+            <!-- Cute gently puzzled Tangyuan SVG -->
+            <div class="mx-auto mb-3 relative h-24 w-24 flex items-center justify-center">
+              <div class="h-20 w-20 rounded-full bg-[#FFF4E5] border-2 border-[#D9822B]/50 flex items-center justify-center shadow-inner">
+                <svg class="float-soft w-12 h-12" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <path d="M12 34h40c0 12-8.5 20-20 20S12 46 12 34z" fill="#D9822B"/>
+                  <path d="M10 34h44" stroke="#B56117" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="32" cy="24" r="10.5" fill="#FFF9F0" stroke="#E5CEB0" stroke-width="1.8"/>
+                  <circle cx="28" cy="22.5" r="1.2" fill="#6E5649"/>
+                  <circle cx="36" cy="22.5" r="1.2" fill="#6E5649"/>
+                  <path d="M29 28c1.5-1.5 4.5-1.5 6 0" stroke="#6E5649" stroke-width="1.6" stroke-linecap="round"/>
+                  <path d="M45 14c1.5-2 3.5-2 4.5 0s0 3.5-2.2 4.5v1.5" stroke="#C23B2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="47.3" cy="23.5" r="1" fill="#C23B2B"/>
+                </svg>
+              </div>
+              <span class="stamp-pop absolute -right-2 -bottom-0.5 rounded-full border-2 border-[#D9822B] bg-[#FFF6E8] px-2 py-0.5 text-[11px] font-extrabold text-[#B56117] shadow-sm">
+                差一點點
+              </span>
+            </div>
+
+            <h2 class="text-2xl font-extrabold text-[#B56117] tracking-wide">
+              哎呀，答錯囉！
+            </h2>
+            <p class="mt-2 text-sm text-[#5A4336] leading-relaxed">
+              你剛才選的是：<span id="wrongChosenText" class="font-bold text-[#C23B2B]">--</span>
+            </p>
+
+            <!-- Play again prompt card -->
+            <div class="mt-4 rounded-xl bg-[#FFF6E8] border border-amber-200/90 p-4">
+              <p class="text-base font-extrabold text-[#3B2A22]">
+                要不要再玩一局呢？
+              </p>
+              <p class="mt-1 text-xs text-[#6E5649] leading-relaxed">
+                別氣餒，答對任意一題就能獲得當日通關畫面，<br class="hidden sm:inline" />兌換限量元宵小禮喔！
+              </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-5 flex flex-col gap-2.5">
+              <button id="wrongPlayAgainBtn" type="button"
+                class="w-full rounded-xl bg-[#C23B2B] py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#A63022] active:scale-[0.98] transition">
+                🔄 好啊，再玩一局！（隨機新題）
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Friendly Footer (Elder support & Hygiene reminder) -->
+    <footer class="mt-5 text-center space-y-1.5 px-2 pb-2">
+      <p class="text-xs text-[#6E5649] leading-relaxed">
+        👵 <strong>需要協助嗎？</strong>不擅長操作手機的長輩，歡迎洽詢現場服務人員引導或索取備用題卡。
+      </p>
+      <p class="text-[11px] text-[#9A8072]">
+        請留意用餐安全與清潔・祝您元宵節平安健康、闔家團圓
+      </p>
+    </footer>
+  </div>
+
+  <!-- Rules Modal (In-page, sandbox-safe) -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl border border-amber-200 fade-up">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="rulesModalTitle" class="text-base font-extrabold text-[#C23B2B]">活動與兌換規則</h3>
+        <button id="closeRulesBtn" type="button" aria-label="關閉視窗"
+          class="h-8 w-8 rounded-full bg-amber-50 text-[#6E5649] hover:bg-amber-100 font-bold">✕</button>
+      </div>
+      <ul class="text-sm text-[#4F3B30] space-y-2 leading-relaxed list-disc list-inside">
+        <li>每次掃描 QR Code 隨機出現 1 題元宵健康燈謎。</li>
+        <li>答對後顯示含有<strong>當日日期與即時跳動秒數</strong>的通關畫面。</li>
+        <li>憑<strong>當日杏一商場發票或消費明細（擇一）</strong>＋<strong>答題完成畫面</strong>，至指定服務台兌換限量元宵小禮。</li>
+        <li>每人每日限領 1 份，數量有限，兌完為止。</li>
+        <li>現場核銷會在紙本發票／明細空白處蓋章或劃記，避開號碼、金額與 QR Code。</li>
+      </ul>
+      <button id="confirmRulesBtn" type="button"
+        class="mt-4 w-full rounded-xl bg-[#C23B2B] py-2.5 text-sm font-bold text-white hover:bg-[#A63022] active:scale-[0.98] transition">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const RIDDLES = [
+      {
+        id: 1,
+        category: "元宵食趣",
+        question: "白白胖胖圓又圓，跳進熱水轉圈圈，吃完團圓又暖胃，小心熱量別貪多。",
+        hint: "元宵節最經典、有芝麻或花生內餡的應景食物。",
+        options: ["湯圓／元宵", "貢丸", "板豆腐", "水餃"],
+        answer: 0,
+        tip: "4 顆包餡甜湯圓熱量約等於 1 碗白飯，建議與親友分享、搭配無糖茶或清湯更無負擔！"
+      },
+      {
+        id: 2,
+        category: "營養小知識",
+        question: "紅衣白肚多層次，切開總讓人流淚，抗氧化又護血管，炒香煮湯味道甜。",
+        hint: "切這道蔬菜時，常會刺激眼睛流眼淚。",
+        options: ["白蘿蔔", "洋蔥", "馬鈴薯", "高麗菜"],
+        answer: 1,
+        tip: "洋蔥富含槲皮素與膳食纖維，炒熟後釋放自然甜味，能減少料理中鹽與糖的用量。"
+      },
+      {
+        id: 3,
+        category: "美食雙關",
+        question: "什麼「果」每天吃一顆，精神好、纖維足，俗話還說能讓醫生遠離我？",
+        hint: "英文有句名言：An ___ a day keeps the doctor away。",
+        options: ["百香果", "芒果", "蘋果", "糖果"],
+        answer: 2,
+        tip: "蘋果皮含有豐富的果膠與多酚，澈底洗淨後連皮一起吃，營養攝取最完整！"
+      },
+      {
+        id: 4,
+        category: "均衡飲食",
+        question: "餐盤裡面綠油油，長得像棵小大樹，維生素 C 與葉酸多，燙熟清炒都順口。",
+        hint: "常出現在健康便當裡的十字花科綠色花朵蔬菜。",
+        options: ["小黃瓜", "菠菜", "青花菜", "毛豆"],
+        answer: 2,
+        tip: "青花菜清燙後拌一點橄欖油，能幫助脂溶性維生素更容易被人體吸收。"
+      },
+      {
+        id: 5,
+        category: "美食雙關",
+        question: "黃黃彎彎像小船，剝開黃袍吃白肉，運動補鉀最方便，吃飽心情也微笑。",
+        hint: "台灣四季都買得到的「快樂水果」。",
+        options: ["木瓜", "香蕉", "鳳梨", "柚子"],
+        answer: 1,
+        tip: "香蕉富含鉀與維生素 B6；但腎臟病友需留意攝取份量，建議遵循醫師或營養師指示。"
+      },
+      {
+        id: 6,
+        category: "營養小知識",
+        question: "白白嫩嫩滑溜溜，植物蛋白好消化，紅燒涼拌煮湯好，牙口不好也愛吃。",
+        hint: "用黃豆做成、口感軟嫩的日常食材。",
+        options: ["豆腐", "年糕", "麻糬", "粉圓"],
+        answer: 0,
+        tip: "傳統板豆腐還含有豐富鈣質，是銀髮族與外食族補充優質植物蛋白的好選擇。"
+      },
+      {
+        id: 7,
+        category: "元宵食趣",
+        question: "紅紅圓圓像燈籠，酸酸甜甜多汁液，含有豐富茄紅素，熟煮比生吃更營養。",
+        hint: "常拿來炒蛋或煮牛肉湯的紅色蔬果。",
+        options: ["草莓", "紅棗", "櫻桃", "番茄"],
+        answer: 3,
+        tip: "番茄加熱烹調並搭配少量好油，裡面的茄紅素吸收率反而比生吃更高喔！"
+      },
+      {
+        id: 8,
+        category: "健康飲品",
+        question: "無色無味最解渴，零卡零糖零負擔，每天喝足才順暢，身體運作不能少。",
+        hint: "最簡單、也最被忽略的「生命之水」。",
+        options: ["全糖手搖飲", "白開水", "含糖汽水", "調味乳"],
+        answer: 1,
+        tip: "享用元宵或外食餐點時搭配白開水或無糖茶，能幫忙解膩、減少額外精製糖攝取。"
+      },
+      {
+        id: 9,
+        category: "美食雙關",
+        question: "外皮棕色毛茸茸，切開翠綠黑籽多，酸甜維生素 C 豐富，飯後來一顆真順暢。",
+        hint: "紐西蘭很有名的水果，也有金黃色品種。",
+        options: ["荔枝", "龍眼", "火龍果", "奇異果"],
+        answer: 3,
+        tip: "奇異果含有膳食纖維與酵素，飯後適量食用有助於消化與維持腸道健康。"
+      },
+      {
+        id: 10,
+        category: "均衡飲食",
+        question: "身披硬殼好堅固，裡頭藏著香脆仁，一天一小把剛剛好，護心好油補充它。",
+        hint: "像核桃、杏仁、腰果都屬於這一類。",
+        options: ["爆米花", "原味堅果", "炸薯條", "洋芋片"],
+        answer: 1,
+        tip: "建議挑選「無調味、低溫烘焙」的原味堅果，每天約一湯匙（一小把）就剛剛好！"
+      },
+      {
+        id: 11,
+        category: "元宵食趣",
+        question: "元宵夜裡掛高高，紅紅火火照街道，猜中謎語笑開懷，平安吉祥少不了。",
+        hint: "傳統元宵節會提在手上或掛在門口照明的節慶物品。",
+        options: ["算盤", "風箏", "竹蜻蜓", "燈籠"],
+        answer: 3,
+        tip: "元宵節賞燈散步也是很棒的飯後輕運動，有助於餐後血糖平穩喔！"
+      },
+      {
+        id: 12,
+        category: "元宵食趣",
+        question: "外皮黑黑香又甜，裡頭流沙像黑金，咬開小心別燙口，熱量分享最安心。",
+        hint: "包餡湯圓裡最經典的黑色內餡口味。",
+        options: ["可可粉", "海苔", "黑芝麻", "黑豆"],
+        answer: 2,
+        tip: "芝麻富含鈣質與不飽和脂肪酸，但市售芝麻湯圓內餡糖與油較高，建議酌量分享。"
+      },
+      {
+        id: 13,
+        category: "元宵食趣",
+        question: "圓圓滾滾像雪球，篩子裡面滾啊滾，這是北方傳統做法，煮熟口感略紮實。",
+        hint: "和包出來的「湯圓」不同，是用「滾」出來的。",
+        options: ["米粉", "麵線", "元宵", "水餃皮"],
+        answer: 2,
+        tip: "元宵多以乾粉沾水反覆滾製，外皮較Q彈紮實，長輩享用時建議細嚼慢嚥並切小口。"
+      },
+      {
+        id: 14,
+        category: "元宵食趣",
+        question: "小小紅白沒包餡，放進薑湯暖心田，加點青菜與肉絲，鹹甜皆宜都好吃。",
+        hint: "台灣冬至與元宵常見的無餡小圓子。",
+        options: ["珍珠粉圓", "蓮子", "紅白小湯圓", "薏仁"],
+        answer: 2,
+        tip: "無餡紅白小湯圓熱量較低，約 10 顆熱量僅約 70 大卡（相當於 1/4 碗白飯）。"
+      },
+      {
+        id: 15,
+        category: "元宵食趣",
+        question: "黃黃澄澄像月亮，元宵抬頭看天上，今年第一個滿月夜，家人團圓心歡暢。",
+        hint: "元宵節又稱為上元節，是農曆正月幾號的滿月？",
+        options: ["初一新月", "廿五殘月", "初八弦月", "十五月圓"],
+        answer: 3,
+        tip: "元宵節（農曆正月十五）適合和家人多聊聊近況，維持好心情也是健康的秘訣！"
+      },
+      {
+        id: 16,
+        category: "元宵食趣",
+        question: "紙條寫謎掛燈下，大家動腦猜答案，不靠力氣靠智慧，越猜感情越融洽。",
+        hint: "元宵節最受歡迎的文字與腦力遊戲。",
+        options: ["賽跑", "跳繩", "拔河", "猜燈謎"],
+        answer: 3,
+        tip: "適度動腦猜謎、與人互動，有助於維持思緒靈活，是銀髮族很棒的日常活動。"
+      },
+      {
+        id: 17,
+        category: "元宵食趣",
+        question: "暖暖黃薑切片煮，少糖喝來驅寒氣，冬天搭配湯圓吃，暖胃舒服最對味。",
+        hint: "能去寒暖身、常用來當甜湯圓湯底的辛香料。",
+        options: ["冰沙", "檸檬汁", "老薑湯", "冰汽水"],
+        answer: 2,
+        tip: "老薑含薑辣素能促進循環，自煮薑湯時減糖，既暖身又不容易攝取過多熱量。"
+      },
+      {
+        id: 18,
+        category: "元宵食趣",
+        question: "一顆一顆金黃亮，外脆內軟裹香粉，夜市小吃人人愛，偶爾解饞記得分享。",
+        hint: "地瓜做成的小圓球，炸得澎澎的夜市點心。",
+        options: ["炒飯", "水煮蛋", "蒸包子", "地瓜球"],
+        answer: 3,
+        tip: "油炸點心香氣十足但油脂較高，建議偶爾與親友分享，平日多選蒸煮地瓜更健康。"
+      },
+      {
+        id: 19,
+        category: "元宵食趣",
+        question: "吃飽元宵動一動，雙腳邁開慢慢走，不用花錢不用器材，消化順暢精神好。",
+        hint: "最適合長輩與一般民眾飯後做的溫和運動。",
+        options: ["熬夜追劇", "飯後散步", "立刻躺平", "猛灌冷飲"],
+        answer: 1,
+        tip: "餐後休息一下再輕鬆散步 15～20 分鐘，有助於消化與餐後血糖管理。"
+      },
+      {
+        id: 20,
+        category: "元宵食趣",
+        question: "筷子湯匙排整齊，細嚼慢嚥不搶快，長輩吃軟又吃溫，安全用餐最愉快。",
+        hint: "享用黏性食物（如湯圓、年糕）最重要的習慣。",
+        options: ["一口吞下", "邊跑邊吃", "大笑猛吃", "小口慢嚼"],
+        answer: 3,
+        tip: "湯圓與年糕屬於黏性較高的食物，長輩與孩童務必小口慢嚼，避免噎到。"
+      },
+      {
+        id: 21,
+        category: "蔬菜百寶箱",
+        question: "橙紅長長尖尾巴，小白兔最愛啃它，眼睛亮亮靠 β-胡蘿蔔素，炒蛋燉湯味道佳。",
+        hint: "顏色橘紅、根部常被說對眼睛很好的蔬菜。",
+        options: ["竹筍", "蓮藕", "白蘿蔔", "紅蘿蔔"],
+        answer: 3,
+        tip: "紅蘿蔔的 β-胡蘿蔔素屬於脂溶性維生素，搭配少許好油烹調吸收效果更佳。"
+      },
+      {
+        id: 22,
+        category: "蔬菜百寶箱",
+        question: "白白胖胖土裡長，台語叫它「好彩頭」，清甜煮湯最解膩，冬天吃來好兆頭。",
+        hint: "常和排骨或貢丸一起煮成清湯的白色根菜。",
+        options: ["山藥", "馬鈴薯", "芋頭", "白蘿蔔"],
+        answer: 3,
+        tip: "白蘿蔔熱量低、水分高且富含維生素 C，是火鍋與冬日湯品裡解膩的好幫手。"
+      },
+      {
+        id: 23,
+        category: "蔬菜百寶箱",
+        question: "紫衣白肉長條形，有人愛來有人怕，外皮花青素好營養，快炒不黑有妙招。",
+        hint: "顏色紫亮、常見於便當或九層塔快炒的蔬菜。",
+        options: ["茄子", "絲瓜", "小黃瓜", "苦瓜"],
+        answer: 0,
+        tip: "茄子的紫色外皮富含花青素，具有抗氧化作用；少油清蒸拌蒜泥也非常清爽。"
+      },
+      {
+        id: 24,
+        category: "蔬菜百寶箱",
+        question: "一身疙瘩味道苦，退火清爽不膩口，切成薄片煮鳳梨，苦盡甘來最順喉。",
+        hint: "白白或綠綠、外表凹凸不平、俗稱「半天瓜」的蔬菜。",
+        options: ["苦瓜", "冬瓜", "蒲瓜", "南瓜"],
+        answer: 0,
+        tip: "苦瓜富含維生素 C 與膳食纖維，清燙冰鎮或搭配鳳梨、鹹蛋適量拌炒都好吃。"
+      },
+      {
+        id: 25,
+        category: "蔬菜百寶箱",
+        question: "一節一節像白蓮，切開裡面七個洞，清脆爽口煮排骨，秋季養生它稱王。",
+        hint: "切片後可以看到許多可愛小孔的白色水生食材。",
+        options: ["芹菜", "蘆筍", "竹筍", "蓮藕"],
+        answer: 3,
+        tip: "蓮藕屬於全穀雜糧類，口感清脆又帶澱粉感，若有吃蓮藕記得適度替換部分白飯喔。"
+      },
+      {
+        id: 26,
+        category: "蔬菜百寶箱",
+        question: "青青綠綠長條條，切段炒蛋或涼拌，水分滿滿熱量低，清脆口感咔滋響。",
+        hint: "外表有小小刺點、常見於三明治與涼麵的瓜果。",
+        options: ["秋葵", "玉米筍", "甜豆", "小黃瓜"],
+        answer: 3,
+        tip: "小黃瓜含水量超過 90%，熱量極低，是非常適合夏季補水與增加飽足感的食材。"
+      },
+      {
+        id: 27,
+        category: "蔬菜百寶箱",
+        question: "外表五角星形狀，燙熟切開黏滑滑，護胃助消化一級棒，沾點和風醬真清爽。",
+        hint: "橫切面像一顆星星、咬起來有點黏液的綠色蔬菜。",
+        options: ["四季豆", "青江菜", "青椒", "秋葵"],
+        answer: 3,
+        tip: "秋葵的黏液含有水溶性膳食纖維，有助於腸道順暢與延緩餐後血糖上升速度。"
+      },
+      {
+        id: 28,
+        category: "蔬菜百寶箱",
+        question: "圓圓綠綠像小碗，葉子一層包一層，清炒蒜頭甜滋滋，國民蔬菜就是它。",
+        hint: "台灣鐵板燒、便當與火鍋最常見的脆甜葉菜。",
+        options: ["高麗菜", "海帶", "香菇", "金針菇"],
+        answer: 0,
+        tip: "高麗菜價格親民又耐放，富含維生素 U 與膳食纖維，快炒或清蒸都很美味。"
+      },
+      {
+        id: 29,
+        category: "蔬菜百寶箱",
+        question: "紅黃綠三色兄弟，不辣清甜好配色，維生素 C 比檸檬高，炒肉絲真漂亮。",
+        hint: "長得像青椒，但顏色鮮豔、吃起來甜甜的蔬菜。",
+        options: ["甜椒（彩椒）", "朝天椒", "蒜頭", "薑片"],
+        answer: 0,
+        tip: "紅黃甜椒富含維生素 C 與類胡蘿蔔素，清脆爽口，能讓餐盤視覺更繽紛。"
+      },
+      {
+        id: 30,
+        category: "蔬菜百寶箱",
+        question: "傘頂圓圓香氣濃，鮮甜免放太多鹽，曬過太陽維生素 D 多，煮湯炒菜都提味。",
+        hint: "乾貨與新鮮都常見、有一把可愛小雨傘造型的菇類。",
+        options: ["竹筍", "白木耳", "香菇", "洋菇"],
+        answer: 2,
+        tip: "香菇富含鮮味物質與多醣體，善用香菇提味，可以自然減少料理中的鹽分用量。"
+      },
+      {
+        id: 31,
+        category: "蔬菜百寶箱",
+        question: "白白細細一束束，火鍋最愛放進鍋，高纖低卡助順暢，隔天見面別害羞。",
+        hint: "俗稱「明天見（See you tomorrow）」的白色細長菇類。",
+        options: ["蔥段", "豆芽菜", "金針菇", "杏鮑菇"],
+        answer: 2,
+        tip: "金針菇富含膳食纖維，牙口較弱或長輩食用時建議切短一點並細嚼慢嚥。"
+      },
+      {
+        id: 32,
+        category: "蔬菜百寶箱",
+        question: "綠葉深色鐵質足，大力水手最愛它，清炒汆燙拌蒜香，記得洗淨再下鍋。",
+        hint: "卡通裡讓水手變強壯的深綠色葉菜。",
+        options: ["白菜", "高麗菜", "菠菜", "萵苣"],
+        answer: 2,
+        tip: "菠菜富含葉酸、鉀與 β-胡蘿蔔素；先汆燙可去除部分草酸，口感也更柔順不澀。"
+      },
+      {
+        id: 33,
+        category: "蔬菜百寶箱",
+        question: "胖胖白白像小腿，嫩脆可口帶奶香，烘烤煎煮都多汁，素食者的好朋友。",
+        hint: "菌柄肥厚多汁、常被切成圓片煎得像干貝的菇類。",
+        options: ["杏鮑菇", "白蘿蔔", "黑木耳", "草菇"],
+        answer: 0,
+        tip: "杏鮑菇熱量低且帶有嚼勁，乾煎後撒上一點黑胡椒就能襯托出鮮甜原味。"
+      },
+      {
+        id: 34,
+        category: "蔬菜百寶箱",
+        question: "黑黑滑滑像耳朵，熱量超低纖維高，涼拌酸甜或煮湯，清道夫就靠它。",
+        hint: "有「素中之葷」美稱、外觀像小耳朵的黑色食材。",
+        options: ["香菇", "髮菜", "紫菜", "黑木耳"],
+        answer: 3,
+        tip: "黑木耳富含水溶性膳食纖維，但食用前務必澈底洗淨煮熟，避免室溫久泡。"
+      },
+      {
+        id: 35,
+        category: "蔬菜百寶箱",
+        question: "白白胖胖像花朵，切開脆嫩水分足，甜湯清燉膠質多，平民燕窩就是它。",
+        hint: "常和紅棗、蓮子一起煮成滑潤甜湯的白色菇類。",
+        options: ["米粉", "豆皮", "白木耳（銀耳）", "百頁豆腐"],
+        answer: 2,
+        tip: "白木耳的黏滑感來自多醣體與膳食纖維（不是動物膠原蛋白），煮湯微甜就很順口。"
+      },
+      {
+        id: 36,
+        category: "水果甜滋味",
+        question: "橙色圓圓剝皮吃，一瓣一瓣像月牙，冬天盛產多維生素 C，吃多當心手偏黃。",
+        hint: "過年與冬天最常見、象徵「大吉大利」的水果。",
+        options: ["火龍果", "西瓜", "橘子／柑橘", "芒果"],
+        answer: 2,
+        tip: "橘子白色的橘絡富含膳食纖維，不用刻意剝太乾淨，一份約 1 顆棒球大小最剛好。"
+      },
+      {
+        id: 37,
+        category: "水果甜滋味",
+        question: "綠皮白肉脆又甜，籽籽藏在中間圈，低糖高維生素 C 冠軍，飯後一份最剛好。",
+        hint: "台灣四季常見、切塊配梅粉或直接吃都很脆的綠色水果。",
+        options: ["龍眼", "荔枝", "榴槤", "芭樂"],
+        answer: 3,
+        tip: "芭樂是維生素 C 超高的低 GI 水果，不沾梅粉直接吃更能減少額外的鈉與糖。"
+      },
+      {
+        id: 38,
+        category: "水果甜滋味",
+        question: "綠油油大圓球，切開紅肉多黑籽，夏天解暑最暢快，冰涼多汁別貪杯。",
+        hint: "盛夏最受歡迎、切開紅通通又多汁的大型水果。",
+        options: ["酪梨", "西瓜", "木瓜", "水梨"],
+        answer: 1,
+        tip: "西瓜水分多且甜度高，每次建議吃約 1 飯碗切塊就好，避免一次攝取過多糖分。"
+      },
+      {
+        id: 39,
+        category: "水果甜滋味",
+        question: "黃皮綠肉或紅心，外表像火龍鱗片，黑籽滿滿助排便，打成汁也真漂亮。",
+        hint: "表皮有鱗片狀突起、切開有白肉或紫紅肉的水果。",
+        options: ["水蜜桃", "火龍果", "鳳梨", "蘋果"],
+        answer: 1,
+        tip: "火龍果富含膳食纖維與甜菜紅素，吃紅肉火龍果後尿液或糞便可能偏紅，屬正常現象。"
+      },
+      {
+        id: 40,
+        category: "水果甜滋味",
+        question: "頭頂戴著綠皇冠，全身長滿小眼睛，酸甜多汁含酵素，台灣名產旺旺來。",
+        hint: "台語諧音「旺來」的酸甜黃色熱帶水果。",
+        options: ["鳳梨", "百香果", "柚子", "檸檬"],
+        answer: 0,
+        tip: "鳳梨含鳳梨酵素，適量飯後吃有助於蛋白質消化；覺得咬舌可先稍加沖洗或切塊。"
+      },
+      {
+        id: 41,
+        category: "水果甜滋味",
+        question: "橘紅軟嫩像月牙，長輩牙口好咀嚼，富含維生素 A 護眼，配牛奶打成汁真香。",
+        hint: "黑籽集中在中間、果肉柔軟香甜的橘紅色水果。",
+        options: ["木瓜", "奇異果", "番茄", "楊桃"],
+        answer: 0,
+        tip: "木瓜質地軟嫩好吞嚥，非常適合牙口較弱的長輩作為每日水果選擇之一。"
+      },
+      {
+        id: 42,
+        category: "水果甜滋味",
+        question: "黃色外皮酸溜溜，直接吃會皺眉頭，切片泡水增香氣，減少含糖飲料喝。",
+        hint: "大家一提到就會口水分泌的酸味黃綠色水果。",
+        options: ["水梨", "香蕉", "蓮霧", "檸檬"],
+        answer: 3,
+        tip: "不愛喝白開水的人，可以加 1～2 片新鮮檸檬提味，讓喝水變得更輕鬆！"
+      },
+      {
+        id: 43,
+        category: "水果甜滋味",
+        question: "圓圓小小的紫寶石，一串一串掛枝頭，皮和籽裡有多酚，洗淨適量甜在心。",
+        hint: "需要一顆顆從果梗拔下來的紫色或綠色小圓果。",
+        options: ["葡萄", "芭樂", "柚子", "椰子"],
+        answer: 0,
+        tip: "葡萄每次建議份量約 10～13 顆，記得連皮洗淨食用，能獲得更多花青素。"
+      },
+      {
+        id: 44,
+        category: "水果甜滋味",
+        question: "小小顆像小燈籠，鮮紅飽滿酸又甜，春天水果真可愛，一次大約吃一把。",
+        hint: "蛋糕上面常拿來裝飾、表面有細小黃籽的紅色水果。",
+        options: ["酪梨", "木瓜", "芒果", "草莓"],
+        answer: 3,
+        tip: "草莓清洗時建議先流動清水沖洗再拔蒂頭，這樣比較不容易讓農藥跑進果肉裡。"
+      },
+      {
+        id: 45,
+        category: "水果甜滋味",
+        question: "綠皮硬殼像梨子，切開不是甜水果，滿是好油超營養，其實屬於油脂類。",
+        hint: "常被做成牛奶或抹在吐司上、口感綿密的「森林奶油」。",
+        options: ["棗子", "芭樂", "酪梨", "香瓜"],
+        answer: 2,
+        tip: "酪梨在食物分類裡屬於「油脂與堅果種子類」，富含單元不飽和脂肪酸，記得減量用油。"
+      },
+      {
+        id: 46,
+        category: "水果甜滋味",
+        question: "清脆多汁帶點甜，外表像顆小鐘鈴，台灣夏天特產果，熱量低來補水分。",
+        hint: "外皮鮮紅或粉紅、形狀像倒立小鈴鐺的水果。",
+        options: ["釋迦", "榴槤", "蓮霧", "柿子"],
+        answer: 2,
+        tip: "蓮霧含水量高、熱量較低，約 2～3 顆即為一份水果，適合當作飯後清爽點心。"
+      },
+      {
+        id: 47,
+        category: "水果甜滋味",
+        question: "皺巴巴的黃綠衣，切開濃郁百果香，酸酸甜甜多黑籽，泡茶調醬最提味。",
+        hint: "名字裡帶有「一百種香氣」的酸甜水果。",
+        options: ["百香果", "水蜜桃", "哈密瓜", "椰子"],
+        answer: 0,
+        tip: "百香果的膳食纖維含量非常豐富，挖出果肉加進無糖氣泡水或無糖優格就很好吃！"
+      },
+      {
+        id: 48,
+        category: "水果甜滋味",
+        question: "圓潤微黃水分足，清甜潤喉大家愛，切塊清蒸或生吃，喉嚨乾燥好舒緩。",
+        hint: "常被拿來和冰糖一起燉煮的脆甜水果。",
+        options: ["酪梨", "桂圓", "水梨", "紅棗"],
+        answer: 2,
+        tip: "水梨水分充足、口感爽脆；若腸胃較敏感者，建議少量食用或溫熱燉煮後享用。"
+      },
+      {
+        id: 49,
+        category: "水果甜滋味",
+        question: "表皮青綠像小蘋果，過年送禮最討喜，爽脆清甜皮薄薄，台語諧音好兆頭。",
+        hint: "台灣冬季盛產、口感脆如蘋果的綠色橢圓水果。",
+        options: ["青椒", "蜜棗", "蓮藕", "小黃瓜"],
+        answer: 1,
+        tip: "蜜棗富含維生素 C 與膳食纖維，約 2 顆就是一份水果，是過年很健康的零嘴。"
+      },
+      {
+        id: 50,
+        category: "水果甜滋味",
+        question: "紅紅小小酸甜味，保護泌尿常聽聞，選擇無糖原汁佳，避免甜飲多熱量。",
+        hint: "常被做成紅色果乾或果汁的酸甜莓果。",
+        options: ["水梨", "蔓越莓", "龍眼", "蘋果"],
+        answer: 1,
+        tip: "蔓越莓乾往往為了蓋過酸味而額外加糖，挑選時可留意營養標示中的糖含量。"
+      },
+      {
+        id: 51,
+        category: "蛋白質與好油",
+        question: "圓圓滑滑雙層色，白裡透黃營養全，水煮蒸蛋最百搭，優質蛋白便宜好。",
+        hint: "每天早餐常見、可煎可煮可蒸的橢圓食材。",
+        options: ["雞蛋", "貢丸", "湯圓", "魚丸"],
+        answer: 0,
+        tip: "健康成年人一般每天可安心吃 1 顆蛋，水煮蛋或蒸蛋比油煎更能保留完整營養。"
+      },
+      {
+        id: 52,
+        category: "蛋白質與好油",
+        question: "橘紅色澤好油脂，Omega-3 護心血管，清蒸香煎味道鮮，一週兩次好健康。",
+        hint: "肉質呈漂亮橘紅色、常做成生魚片或魚排的海魚。",
+        options: ["香腸", "豬腳", "培根", "鮭魚"],
+        answer: 3,
+        tip: "深海魚類如鮭魚、鯖魚富含 Omega-3 不飽和脂肪酸，有助於維持心血管健康。"
+      },
+      {
+        id: 53,
+        category: "蛋白質與好油",
+        question: "銀亮魚身價格親，富含好油與鈣質，薄鹽烘烤擠檸檬，配飯超香又顧心。",
+        hint: "台灣便當店與超商常見的國民烤魚。",
+        options: ["甜不辣", "鯖魚", "熱狗", "火腿"],
+        answer: 1,
+        tip: "挑選鯖魚時優先選擇「薄鹽或原味」款式，搭配檸檬汁更提鮮、減少鹽分攝取。"
+      },
+      {
+        id: 54,
+        category: "蛋白質與好油",
+        question: "小小豆子顏色黃，豆漿豆腐全靠它，不含膽固醇真貼心，素食蛋白好來源。",
+        hint: "用來磨製豆漿與製作板豆腐的豆類。",
+        options: ["黃豆", "紅豆", "綠豆", "花豆"],
+        answer: 0,
+        tip: "紅豆綠豆其實屬於澱粉（全穀雜糧類），只有黃豆、黑豆、毛豆才是優質蛋白質來源喔！"
+      },
+      {
+        id: 55,
+        category: "蛋白質與好油",
+        question: "綠綠胖胖小豆莢，水煮微鹽最涮嘴，追劇聊天好零嘴，蛋白纖維雙滿分。",
+        hint: "日本料理店開胃小菜常見的綠色豆莢。",
+        options: ["薯條", "蜜餞", "餅乾", "毛豆"],
+        answer: 3,
+        tip: "毛豆其實就是「年輕時的黃豆」，富含植物蛋白與膳食纖維，是很棒的原型點心！"
+      },
+      {
+        id: 56,
+        category: "蛋白質與好油",
+        question: "白白濃濃營養足，早晚一杯好補鈣，挑選原味無加糖，骨骼強健好夥伴。",
+        hint: "每天建議早晚各一杯（約 240ml）的乳品。",
+        options: ["乳酸汽水", "鮮乳／牛奶", "奶精咖啡", "含糖奶茶"],
+        answer: 1,
+        tip: "根據國民健康署建議，每天早晚一杯奶有助於補鈣，乳糖不耐者可改選無糖優格或起司。"
+      },
+      {
+        id: 57,
+        category: "蛋白質與好油",
+        question: "白白酸酸濃稠狀，好菌滿滿顧腸道，加點水果與堅果，健康下午茶輕鬆搞。",
+        hint: "發酵乳品的一種，記得挑「無加糖」款式。",
+        options: ["布丁", "冰淇淋", "無糖優格", "奶酪"],
+        answer: 2,
+        tip: "無糖優格含有益生菌與鈣質，搭配奇異果或藍莓，就能取代高糖甜點。"
+      },
+      {
+        id: 58,
+        category: "蛋白質與好油",
+        question: "嫩嫩白肉脂肪低，運動健身最愛它，低溫舒肥或清燙，吃來不柴好補充。",
+        hint: "雞身上最瘦、蛋白質比例最高的部位。",
+        options: ["雞皮", "豬油渣", "五花肉", "雞胸肉"],
+        answer: 3,
+        tip: "雞胸肉脂肪低、好吸收，搭配檸檬胡椒或和風醬汁，清爽又有飽足感。"
+      },
+      {
+        id: 59,
+        category: "蛋白質與好油",
+        question: "圓圓軟軟像珍珠，小小一隻低脂海味，清炒蘆筍鮮甜味，吃來飽足沒負擔。",
+        hint: "常見於炒飯、湯麵裡粉色彎彎的海鮮。",
+        options: ["蝦仁", "香腸", "培根", "炸雞排"],
+        answer: 0,
+        tip: "蝦仁熱量低、蛋白質豐富，痛風發作期間則須依醫師建議控制海鮮攝取量。"
+      },
+      {
+        id: 60,
+        category: "蛋白質與好油",
+        question: "金黃液體地中海，拌菜涼拌好風味，單元不飽和好油多，記得別用高溫炸。",
+        hint: "被譽為「液體黃金」的植物性健康油。",
+        options: ["人造奶油", "橄欖油", "回鍋油", "豬油"],
+        answer: 1,
+        tip: "橄欖油富含單元不飽和脂肪酸與多酚，特別適合涼拌或中小火清炒料理。"
+      },
+      {
+        id: 61,
+        category: "蛋白質與好油",
+        question: "黑黑豆子營養佳，泡水煮飯或豆漿，花青素多好處多，也是一種豆蛋白。",
+        hint: "外皮烏黑亮澤、常被用來做養生茶或豆漿的豆類。",
+        options: ["玉米", "黑豆", "紅豆", "薏仁"],
+        answer: 1,
+        tip: "黑豆和黃豆一樣屬於豆魚蛋肉類的優質蛋白質來源，還能提供花青素抗氧化。"
+      },
+      {
+        id: 62,
+        category: "蛋白質與好油",
+        question: "大海裡面軟軟貝，鋅質豐富好鮮美，薑絲煮湯最原味，不用加鹽就很鮮。",
+        hint: "外殼灰白、煮湯會自己「開口笑」的貝類。",
+        options: ["蛤蜊", "貢丸", "蟹味棒", "魚板"],
+        answer: 0,
+        tip: "蛤蜊自帶天然鹹鮮味，煮湯時放薑絲與九層塔就很香，可以大幅減少鹽巴用量。"
+      },
+      {
+        id: 63,
+        category: "蛋白質與好油",
+        question: "滑嫩軟綿蒸出鍋，老少咸宜好吞嚥，加點蔥花淋少油，住院休養也愛吃。",
+        hint: "用蛋液加水與少許高湯蒸熟的軟嫩料理。",
+        options: ["蒸蛋（茶碗蒸）", "麻辣鍋", "炸排骨", "洋芋片"],
+        answer: 0,
+        tip: "蒸蛋質地滑順、好消化，非常適合牙口較弱的長輩或食慾不佳時補充蛋白質。"
+      },
+      {
+        id: 64,
+        category: "蛋白質與好油",
+        question: "香香脆脆褐外殼，長得像顆小小腦，補充好油與維 E，每天幾顆記性好。",
+        hint: "果仁表面有皺褶、外型常被聯想到大腦的堅果。",
+        options: ["花生糖", "牛奶糖", "核桃", "海苔脆片"],
+        answer: 2,
+        tip: "原味核桃富含植物性 Omega-3 好油，但熱量不低，建議每天 2～3 顆完整核桃即可。"
+      },
+      {
+        id: 65,
+        category: "蛋白質與好油",
+        question: "海邊曬乾紫黑片，薄薄一片碘質足，包飯煮湯都好用，記得挑少鹽原味。",
+        hint: "常包在壽司或御飯糰外面的黑色薄片。",
+        options: ["油炸蝦餅", "原味海苔", "洋芋片", "牛肉乾"],
+        answer: 1,
+        tip: "挑選海苔時選擇「無油烘烤、低鈉原味」款式，避免高鹽調味的韓式麻油或辣味海苔。"
+      },
+      {
+        id: 66,
+        category: "全穀雜糧與主食",
+        question: "金色顆粒排整齊，像在棒子排隊站，水煮清甜當主食，不是青菜別搞錯。",
+        hint: "黃澄澄一排排、很多人誤以為是蔬菜的食材。",
+        options: ["青椒", "甜玉米", "小黃瓜", "高麗菜"],
+        answer: 1,
+        tip: "玉米屬於「全穀雜糧類」（澱粉）喔！有吃玉米記得適量減少白飯的份量。"
+      },
+      {
+        id: 67,
+        category: "全穀雜糧與主食",
+        question: "外皮紅黃土裡藏，烤熱飄香甜滋滋，纖維豐富助順暢，替代白飯好選擇。",
+        hint: "冬天街頭常見、熱呼呼飄香的烤根莖類。",
+        options: ["豆腐", "白木耳", "香菇", "地瓜（番薯）"],
+        answer: 3,
+        tip: "地瓜屬於優質未精緻全穀雜糧，連皮洗淨蒸熟吃，能保留更多膳食纖維。"
+      },
+      {
+        id: 68,
+        category: "全穀雜糧與主食",
+        question: "圓圓橘色萬聖節，皮硬肉甜綿密密，蒸熟煮湯超濃郁， β-胡蘿蔔素多多。",
+        hint: "萬聖節常用來做燈籠、台灣常拿來做濃湯的瓜。",
+        options: ["苦瓜", "南瓜", "絲瓜", "冬瓜"],
+        answer: 1,
+        tip: "南瓜和地瓜一樣屬於全穀雜糧類，口感香甜軟綿，非常適合長輩食用。"
+      },
+      {
+        id: 69,
+        category: "全穀雜糧與主食",
+        question: "棕色外殼沒去光，嚼起來比白飯香，維生素 B 與纖維多，混著白飯煮更好。",
+        hint: "保留了米糠與胚芽、沒有精緻碾白的稻米。",
+        options: ["白米", "糯米", "糙米", "米粉"],
+        answer: 2,
+        tip: "剛開始嘗試糙米時，可以先用「白米 2：糙米 1」的比例混煮，口感更軟Q易接受。"
+      },
+      {
+        id: 70,
+        category: "全穀雜糧與主食",
+        question: "早安泡碗溫熱喝，水溶性纖維它最強，幫助膽固醇乖乖降，配無糖豆漿真棒。",
+        hint: "許多人當作健康早餐沖泡的扁平穀片。",
+        options: ["泡麵", "含糖玉米片", "甜甜圈", "大燕麥片"],
+        answer: 3,
+        tip: "大燕麥片富含 β-葡聚醣（水溶性纖維），建議選擇無加糖、非即溶調味的原味款。"
+      },
+      {
+        id: 71,
+        category: "全穀雜糧與主食",
+        question: "黏黏白白有彈性，切片煮湯好補氣，蒸熟綿軟好消化，屬於全穀雜糧類。",
+        hint: "切開有微微黏液、常搭配排骨湯一起燉煮的食材。",
+        options: ["山藥", "豆腐", "白蘿蔔", "蓮霧"],
+        answer: 0,
+        tip: "山藥屬於全穀雜糧類，口感滑潤軟嫩，適合牙口較弱的長輩替代部分白飯。"
+      },
+      {
+        id: 72,
+        category: "全穀雜糧與主食",
+        question: "紫紫香香粉綿綿，煮甜煮鹹都好吃，雖然香甜很好吃，別忘它是澱粉類。",
+        hint: "常被做成火鍋料或冰品配料的紫色根莖類。",
+        options: ["芋頭", "紫甘藍", "茄子", "藍莓"],
+        answer: 0,
+        tip: "芋頭富含鉀與膳食纖維，但別忘了它算主食類，吃完芋頭可以稍微少盛半碗飯。"
+      },
+      {
+        id: 73,
+        category: "全穀雜糧與主食",
+        question: "小小紅色像寶石，煮成熱湯補氣血，其實它不是蛋白質，算進澱粉主食裡。",
+        hint: "台式甜湯裡常和湯圓、紫米一起煮的紅色豆子。",
+        options: ["毛豆", "黃豆", "紅豆", "黑豆"],
+        answer: 2,
+        tip: "紅豆、綠豆、花豆都屬於全穀雜糧類；自煮紅豆湯時建議減糖或搭配無糖鮮奶。"
+      },
+      {
+        id: 74,
+        category: "全穀雜糧與主食",
+        question: "一粒一粒白圓圓，夏天煮湯好消暑，常跟紅豆做朋友，記得少糖最清爽。",
+        hint: "顏色乳白、煮湯常說能幫助調整體質的穀類。",
+        options: ["西谷米", "薏仁", "珍珠粉圓", "椰果"],
+        answer: 1,
+        tip: "挑選真正的「大薏仁」（粗糙有溝紋）而非小薏仁（洋薏仁），膳食纖維含量更高！"
+      },
+      {
+        id: 75,
+        category: "全穀雜糧與主食",
+        question: "黃黃褐色一片片，早餐夾蛋配生菜，選擇「全麥」標示款，飽足長久精神佳。",
+        hint: "吐司或麵包裡，顏色偏褐、看得到穀物纖維的款式。",
+        options: ["全麥吐司", "奶酥厚片", "甜甜圈", "菠蘿麵包"],
+        answer: 0,
+        tip: "挑選全麥麵包時可看成分表，第一個成分是「全麥粉」代表含量比例較高。"
+      },
+      {
+        id: 76,
+        category: "健康飲品與調味",
+        question: "翠綠葉片熱水泡，無糖零卡茶多酚，飯後喝杯最解膩，睡前別喝太多杯。",
+        hint: "台灣最有代表性的無糖茶飲之一。",
+        options: ["無糖綠茶", "全糖奶綠", "蜂蜜檸檬", "可樂"],
+        answer: 0,
+        tip: "綠茶含有兒茶素等抗氧化物質，飯後喝一杯無糖茶有助於解膩，但含咖啡因須留意時間。"
+      },
+      {
+        id: 77,
+        category: "健康飲品與調味",
+        question: "烘烤黑黑香噴噴，不含咖啡因真貼心，冷熱喝都超順口，晚上也能安心喝。",
+        hint: "日本料理店與餐廳最常見、沒有咖啡因的穀物茶。",
+        options: ["奶茶", "無糖麥茶", "濃縮咖啡", "提神飲料"],
+        answer: 1,
+        tip: "麥茶不含咖啡因且帶有溫潤香氣，非常適合長輩與怕睡不著的民眾日常飲用。"
+      },
+      {
+        id: 78,
+        category: "健康飲品與調味",
+        question: "廚房白色小辛香，爆香炒菜味道足，天然香氣免重鹹，切碎放一下更好。",
+        hint: "剝開白白一瓣瓣、炒菜或吃香腸常會搭配的食材。",
+        options: ["大蒜", "白砂糖", "味精", "鹽巴"],
+        answer: 0,
+        tip: "大蒜切碎後靜置幾分鐘能釋放蒜素，用來提味可以減少烹調時對醬油與鹽巴的依賴。"
+      },
+      {
+        id: 79,
+        category: "健康飲品與調味",
+        question: "長得細長綠白相間，撒在湯麵增清香，不用多放調味料，台灣家常必備它。",
+        hint: "切花後常撒在牛肉麵、蛋花湯上的綠色辛香料。",
+        options: ["沙茶醬", "鹽巴", "辣椒油", "青蔥"],
+        answer: 3,
+        tip: "善用青蔥、薑絲、蒜頭與香菜等天然辛香料，就能做出少鹽又充滿層次的好味道。"
+      },
+      {
+        id: 80,
+        category: "健康飲品與調味",
+        question: "黑色小小圓顆粒，磨成粉末香噴噴，清蒸煎肉撒一點，比淋醬汁健康多。",
+        hint: "牛排、玉米濃湯與雞胸肉最常見的香料。",
+        options: ["美乃滋", "番茄醬", "沙茶醬", "黑胡椒"],
+        answer: 3,
+        tip: "用少許黑胡椒與檸檬汁調味，比起淋上重口味醬汁，更能大幅減少鈉與熱量攝取。"
+      },
+      {
+        id: 81,
+        category: "健康飲品與調味",
+        question: "紫蘇紅紅泡熱水，酸甜無糖好放鬆，沒有咖啡因少負擔，飯後來杯挺舒心。",
+        hint: "常用來做花草茶、呈現漂亮紅寶石顏色的花朵。",
+        options: ["橘子汽水", "無糖洛神花茶", "草莓奶昔", "黑糖珍奶"],
+        answer: 1,
+        tip: "無糖洛神花茶酸香解膩且不含咖啡因，但味道偏酸，腸胃較敏感者建議飯後適量飲用。"
+      },
+      {
+        id: 82,
+        category: "健康飲品與調味",
+        question: "喝水不要等口渴，少量多次最剛好，一天大約八杯水，尿色淡黃就代表棒。",
+        hint: "判斷日常水分是否足夠最簡單的方法是什麼？",
+        options: ["觀察尿液淡黃色", "只喝咖啡代替", "一天喝一大瓶一次灌", "等頭暈才喝"],
+        answer: 0,
+        tip: "一般健康成人可參考尿液顏色（淡黃色為佳）確認水分；限水病友則須依醫囑調整。"
+      },
+      {
+        id: 83,
+        category: "健康飲品與調味",
+        question: "褐色液體鹹香濃，沾餃配飯不可少，記得選用「減鈉」款，或是沾少不淋多。",
+        hint: "台灣家家戶戶廚房必備的褐色發酵調味料。",
+        options: ["甜辣醬", "厚厚沙茶醬", "胡椒鹽", "減鈉醬油"],
+        answer: 3,
+        tip: "吃水餃或滷味時用「輕沾一下」代替「整碗淋上去」，能輕鬆減少超過一半的鈉攝取。"
+      },
+      {
+        id: 84,
+        category: "健康飲品與調味",
+        question: "香草葉子氣味濃，九層塔跟它像親戚，煮湯蒸魚放幾葉，清爽開胃沒負擔。",
+        hint: "常放在蚵仔麵線、大腸包小腸裡的翠綠香料。",
+        options: ["香菜", "沙拉醬", "鹽巴", "猪油"],
+        answer: 0,
+        tip: "天然香草雖然不是每個人都愛，但卻是零熱量又富含香氣的減鹽好幫手！"
+      },
+      {
+        id: 85,
+        category: "健康飲品與調味",
+        question: "白白泡沫微氣泡，沒有糖分也沒有卡，想喝汽水過乾癮，選它代替最聰明。",
+        hint: "喝起來有氣泡刺激感，但成分只有水與二氧化碳。",
+        options: ["雪碧", "無糖氣泡水", "含糖可樂", "沙士"],
+        answer: 1,
+        tip: "戒含糖飲料時，無糖氣泡水搭配幾片檸檬或百香果粒，既有口感又大大減少糖分！"
+      },
+      {
+        id: 86,
+        category: "美食雙關",
+        question: "什麼「菜」吃不到也買不到，卻人人天天都要聽人說，猜錯了可別臉紅喔？",
+        hint: "跟「打聽消息」或「開會時」會遇到的雙關詞。",
+        options: ["高麗菜", "這道「猜」（謎題）", "空心菜", "菠菜"],
+        answer: 1,
+        tip: "猜燈謎動腦又有趣，笑一笑還能紓緩壓力，保持身心健康！"
+      },
+      {
+        id: 87,
+        category: "美食雙關",
+        question: "什麼「湯」不需要火煮，卻能讓你暖暖心、走得穩，天天都需要它相伴？",
+        hint: "跟家人、朋友相處或是「喝熱水」不一樣的暖心雙關。",
+        options: ["酸辣湯", "心靈雞湯（好心情）", "麻辣湯", "玉米濃湯"],
+        answer: 1,
+        tip: "與親友一起吃頓健康餐點、聊聊開心事，是最好的心靈雞湯！"
+      },
+      {
+        id: 88,
+        category: "美食雙關",
+        question: "餐桌上有一個「口訣」，教我們每天蔬菜要比水果多，還有什麼放拳頭大小？",
+        hint: "國民健康署推廣的均衡飲食視覺口訣。",
+        options: ["天天喝珍奶", "無限吃到飽", "只吃肉不吃菜", "我的餐盤（六口訣）"],
+        answer: 3,
+        tip: "記住「每餐水果拳頭大、菜比水果多一點、飯跟蔬菜一樣多、豆魚蛋肉一掌心、堅果種子一茶匙」！"
+      },
+      {
+        id: 89,
+        category: "美食雙關",
+        question: "什麼「油」大家都希望越少越好，因為太常遇到會讓人負擔重、精神差？",
+        hint: "外食族最常踩雷、需要減少的飲食習慣。",
+        options: ["重油（油炸與回鍋油）", "橄欖油", "苦茶油", "加油（鼓勵）"],
+        answer: 0,
+        tip: "外食選餐時多挑「蒸、煮、燙、烤、涼拌」，就能輕鬆避開過多隱藏油脂。"
+      },
+      {
+        id: 90,
+        category: "美食雙關",
+        question: "什麼「糖」雖然不是糖果，卻常躲在飲料、麵包與醬料裡，吃多讓人腰圍寬？",
+        hint: "營養標示裡提醒我們要少吃的隱形糖。",
+        options: ["血糖監測", "精製糖（添加糖）", "麥芽糖", "糖葫蘆"],
+        answer: 1,
+        tip: "建議每日額外添加的精製糖不超過總熱量的 10%，一杯全糖手搖飲就可能直接超標！"
+      },
+      {
+        id: 91,
+        category: "美食雙關",
+        question: "什麼「蛋」不是雞生的，卻能陪你開心逛商場、健康吃美食？",
+        hint: "其實是雙關啦，跟「平平安安」最有關的健康目標！",
+        options: ["皮蛋", "鹹蛋", "鐵蛋", "不「擔」心（好安心）"],
+        answer: 3,
+        tip: "來美食廣場用餐時放慢腳步、保持愉快心情，吃進去的每一口都更消化好吸收。"
+      },
+      {
+        id: 92,
+        category: "美食雙關",
+        question: "什麼「豆」天天碰見它，不用煮也不用炒，只要睡前乖乖刷牙就能笑嘻嘻？",
+        hint: "保護牙齒健康，長輩就能咬得動美味食物！",
+        options: ["花生豆", "綠豆", "紅豆", "都（豆）要刷牙"],
+        answer: 3,
+        tip: "維持良好的口腔衛生與定期洗牙，才能安心享受各種原型健康食物。"
+      },
+      {
+        id: 93,
+        category: "美食雙關",
+        question: "吃飯順序有訣竅，先喝清湯再吃菜，接著吃肉再吃飯，最後水果好在哪？",
+        hint: "這樣調整進食順序對身體最直接的好處是什麼？",
+        options: ["會變得比較渴", "一定要吃兩碗", "幫助血糖較平穩", "完全沒差別"],
+        answer: 2,
+        tip: "「菜 → 肉 → 飯」的進食順序能增加飽足感，幫助減緩餐後血糖快速上升。"
+      },
+      {
+        id: 94,
+        category: "美食雙關",
+        question: "買零食前翻過去，背面有個小表格，熱量、糖分、鈉含量，學會看懂才安心。",
+        hint: "包裝食品背後用來了解營養成分的重要表格。",
+        options: ["條碼貼紙", "Logo 圖案", "營養標示", "價格標籤"],
+        answer: 2,
+        tip: "記得看清楚「每份」與「本包裝含幾份」，才不會誤以為整包都只有一份熱量喔！"
+      },
+      {
+        id: 95,
+        category: "美食雙關",
+        question: "什麼「鹽」雖然不能吃，卻讓長輩聽了笑呵呵、每天走路更有勁？",
+        hint: "雙關語：長輩彼此祝福健康延年益壽。",
+        options: ["玫瑰鹽", "海鹽", "粗鹽", "延（鹽）年益壽"],
+        answer: 3,
+        tip: "料理時減少真的鹽巴（每日鈉攝取建議不超過 2,400 毫克），才能健康延年益壽！"
+      },
+      {
+        id: 96,
+        category: "美食雙關",
+        question: "餐盤顏色越繽紛，彩虹五色都吃齊，紅橙黃綠紫白黑，身體防禦力越高。",
+        hint: "飲食中常鼓勵大家採用的「色彩原則」是什麼？",
+        options: ["彩虹飲食法", "全炸物飲食", "不吃蔬菜法", "單一食物法"],
+        answer: 0,
+        tip: "不同顏色的蔬果含有不同的植化素，均衡攝取能幫助身體維持良好的保護力。"
+      },
+      {
+        id: 97,
+        category: "美食雙關",
+        question: "冰箱保存有學問，熟食放上生放下的，加熱澈底再入口，吃的安心最重要。",
+        hint: "這項衛生習慣主要是為了避免什麼問題？",
+        options: ["食物太香", "電費太貴", "冰箱太漂亮", "交叉污染與食中毒"],
+        answer: 3,
+        tip: "食物離開冷藏後不要在室溫放太久，吃多少拿多少、確實復熱更安心。"
+      },
+      {
+        id: 98,
+        category: "美食雙關",
+        question: "什麼「茶」不用茶葉泡，只要一句暖心問候，就能讓人精神好又暖烘烘？",
+        hint: "醫院裡醫護、志工與親友最常給彼此的支持。",
+        options: ["紅茶", "烏龍茶", "抹茶", "「關懷」不打烊"],
+        answer: 3,
+        tip: "在忙碌的生活中，一句簡單的「吃飽了嗎？今天還好嗎？」是最溫暖的節日禮物。"
+      },
+      {
+        id: 99,
+        category: "美食雙關",
+        question: "吃完飯別急著滑手機，雙手放下伸伸懶腰，肩頸轉一轉深呼吸，下午精神真飽滿。",
+        hint: "適時休息與伸展能帶來什麼好處？",
+        options: ["消化會變慢", "放鬆筋骨促進循環", "心情會變差", "越坐越僵硬"],
+        answer: 1,
+        tip: "飯後搭配輕度活動與伸展，能避免肩頸緊繃，讓餐後精神保持清醒舒適。"
+      },
+      {
+        id: 100,
+        category: "美食雙關",
+        question: "元宵健康一百題，吃得均衡動得勤，定期檢查睡得飽，猜中燈謎福氣來！",
+        hint: "達成這四項好習慣，最後能換來什麼最珍貴的禮物？",
+        options: ["一堆含糖飲料", "平安健康好生活", "越吃越重鹹", "熬夜黑眼圈"],
+        answer: 1,
+        tip: "恭喜你抽中第 100 題大滿貫！祝你元宵節平安健康、天天開心、事事圓滿！"
+      }
+    ];
+
+    const state = {
+      currentIndex: -1,
+      answeredCorrect: false,
+      soundEnabled: false,
+      fontLarge: false,
+      clockTimer: null,
+      audioCtx: null,
+      passCode: ""
+    };
+
+    const el = {
+      quizView: document.getElementById("quizView"),
+      passView: document.getElementById("passView"),
+      categoryBadge: document.getElementById("categoryBadge"),
+      riddleNo: document.getElementById("riddleNo"),
+      riddleText: document.getElementById("riddleText"),
+      hintBtn: document.getElementById("hintBtn"),
+      hintBox: document.getElementById("hintBox"),
+      optionsList: document.getElementById("optionsList"),
+      feedbackBox: document.getElementById("feedbackBox"),
+      rulesBtn: document.getElementById("rulesBtn"),
+      rulesModal: document.getElementById("rulesModal"),
+      closeRulesBtn: document.getElementById("closeRulesBtn"),
+      confirmRulesBtn: document.getElementById("confirmRulesBtn"),
+      soundToggle: document.getElementById("soundToggle"),
+      soundIcon: document.getElementById("soundIcon"),
+      soundLabel: document.getElementById("soundLabel"),
+      fontToggle: document.getElementById("fontToggle"),
+      fontLabel: document.getElementById("fontLabel"),
+      liveClock: document.getElementById("liveClock"),
+      passDate: document.getElementById("passDate"),
+      passCode: document.getElementById("passCode"),
+      passRiddleNo: document.getElementById("passRiddleNo"),
+      correctAnswerText: document.getElementById("correctAnswerText"),
+      passHealthTip: document.getElementById("passHealthTip"),
+      celebrateAgainBtn: document.getElementById("celebrateAgainBtn"),
+      playNextBtn: document.getElementById("playNextBtn"),
+      wrongView: document.getElementById("wrongView"),
+      wrongRiddleNo: document.getElementById("wrongRiddleNo"),
+      wrongChosenText: document.getElementById("wrongChosenText"),
+      wrongPlayAgainBtn: document.getElementById("wrongPlayAgainBtn")
+    };
+
+    function pickRandomIndex(excludeIndex) {
+      if (RIDDLES.length <= 1) return 0;
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * RIDDLES.length);
+      } while (idx === excludeIndex);
+      return idx;
+    }
+
+    function playChime(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!state.audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          state.audioCtx = new AudioContextClass();
+        }
+        const ctx = state.audioCtx;
+        if (ctx.state === "suspended") ctx.resume();
+
+        const now = ctx.currentTime;
+        const notes = type === "success" ? [523.25, 659.25, 783.99, 1046.5] : [300, 240];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type === "success" ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.001, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.09, now + i * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.3);
+        });
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function fireConfetti() {
+      if (typeof confetti !== "function") return;
+      const colors = ["#C23B2B", "#F7D99E", "#D9822B", "#2E7D6F", "#FFF9F0"];
+      confetti({
+        particleCount: 75,
+        spread: 68,
+        origin: { y: 0.58 },
+        colors: colors
+      });
+      setTimeout(() => {
+        confetti({
+          particleCount: 45,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0.08, y: 0.65 },
+          colors: colors
+        });
+        confetti({
+          particleCount: 45,
+          angle: 120,
+          spread: 55,
+          origin: { x: 0.92, y: 0.65 },
+          colors: colors
+        });
+      }, 240);
+    }
+
+    function formatDateWithWeekday(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+      return `${y} 年 ${m} 月 ${d} 日（${weekdays[date.getDay()]}）`;
+    }
+
+    function formatClock(date) {
+      const hh = String(date.getHours()).padStart(2, "0");
+      const mm = String(date.getMinutes()).padStart(2, "0");
+      const ss = String(date.getSeconds()).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function generatePassCode(date, riddleId) {
+      const dayToken = String(date.getMonth() + 1).padStart(2, "0") + String(date.getDate()).padStart(2, "0");
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let rand = "";
+      for (let i = 0; i < 4; i++) {
+        rand += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return `LN${dayToken}-${String(riddleId).padStart(2, "0")}${rand}`;
+    }
+
+    function startClock() {
+      stopClock();
+      const update = () => {
+        const now = new Date();
+        el.liveClock.textContent = formatClock(now);
+        el.passDate.textContent = formatDateWithWeekday(now);
+      };
+      update();
+      state.clockTimer = setInterval(update, 1000);
+    }
+
+    function stopClock() {
+      if (state.clockTimer) {
+        clearInterval(state.clockTimer);
+        state.clockTimer = null;
+      }
+    }
+
+    function renderRiddle(index) {
+      stopClock();
+      state.currentIndex = index;
+      state.answeredCorrect = false;
+      const riddle = RIDDLES[index];
+
+      el.passView.classList.add("hidden");
+      el.passView.classList.remove("flex");
+      el.wrongView.classList.add("hidden");
+      el.wrongView.classList.remove("flex");
+      el.quizView.classList.remove("hidden");
+      el.quizView.classList.remove("fade-up");
+      void el.quizView.offsetWidth;
+      el.quizView.classList.add("fade-up");
+
+      el.categoryBadge.textContent = `🌿 ${riddle.category}`;
+      el.riddleNo.textContent = `題號 #${String(riddle.id).padStart(2, "0")} / ${RIDDLES.length}`;
+      el.riddleText.textContent = riddle.question;
+      el.hintBox.textContent = `提示：${riddle.hint}`;
+      el.hintBox.classList.add("hidden");
+      el.hintBtn.textContent = "💡 看個小提示";
+
+      el.feedbackBox.classList.add("hidden");
+      el.feedbackBox.textContent = "";
+
+      const labels = ["A", "B", "C", "D"];
+      el.optionsList.innerHTML = "";
+      riddle.options.forEach((optText, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.index = String(i);
+        btn.className = "option-btn flex items-center gap-3 w-full text-left rounded-xl border-2 border-amber-200/90 bg-white px-4 py-3.5 text-base font-bold text-[#3B2A22] shadow-sm hover:border-[#D9822B] hover:bg-[#FFFBF2]";
+        btn.innerHTML = `
+          <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-extrabold text-[#B56117]">${labels[i]}</span>
+          <span class="leading-snug">${optText}</span>
+        `;
+        btn.addEventListener("click", () => handleSelectOption(i, btn));
+        el.optionsList.appendChild(btn);
+      });
+    }
+
+    function handleSelectOption(selectedIndex, btnElement) {
+      if (state.answeredCorrect) return;
+      const riddle = RIDDLES[state.currentIndex];
+
+      if (selectedIndex === riddle.answer) {
+        state.answeredCorrect = true;
+        btnElement.className = "option-btn flex items-center gap-3 w-full text-left rounded-xl border-2 border-[#2E7D6F] bg-[#E8F5F1] px-4 py-3.5 text-base font-bold text-[#1E5249] shadow-sm";
+        const allBtns = el.optionsList.querySelectorAll("button");
+        allBtns.forEach((b) => { b.disabled = true; });
+
+        playChime("success");
+        setTimeout(() => showPassView(riddle), 380);
+      } else {
+        playChime("wrong");
+        const allBtns = el.optionsList.querySelectorAll("button");
+        allBtns.forEach((b) => { b.disabled = true; });
+        btnElement.className = "option-btn shake flex items-center gap-3 w-full text-left rounded-xl border-2 border-red-300 bg-red-50 px-4 py-3.5 text-base font-bold text-red-700";
+
+        setTimeout(() => showWrongView(riddle, selectedIndex), 380);
+      }
+    }
+
+    function showPassView(riddle) {
+      const now = new Date();
+      state.passCode = generatePassCode(now, riddle.id);
+
+      el.quizView.classList.add("hidden");
+      el.passView.classList.remove("hidden");
+      el.passView.classList.add("flex");
+      el.passView.classList.remove("fade-up");
+      void el.passView.offsetWidth;
+      el.passView.classList.add("fade-up");
+
+      el.correctAnswerText.textContent = riddle.options[riddle.answer];
+      el.passDate.textContent = formatDateWithWeekday(now);
+      el.passCode.textContent = state.passCode;
+      el.passRiddleNo.textContent = `#${String(riddle.id).padStart(2, "0")}・${riddle.category}`;
+      el.passHealthTip.textContent = riddle.tip;
+
+      startClock();
+      fireConfetti();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showWrongView(riddle, selectedIndex) {
+      stopClock();
+      el.quizView.classList.add("hidden");
+      el.passView.classList.add("hidden");
+      el.passView.classList.remove("flex");
+      el.wrongView.classList.remove("hidden");
+      el.wrongView.classList.add("flex");
+      el.wrongView.classList.remove("fade-up");
+      void el.wrongView.offsetWidth;
+      el.wrongView.classList.add("fade-up");
+
+      el.wrongRiddleNo.textContent = `題號 #${String(riddle.id).padStart(2, "0")}`;
+      el.wrongChosenText.textContent = riddle.options[selectedIndex];
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Event bindings
+    el.hintBtn.addEventListener("click", () => {
+      const isHidden = el.hintBox.classList.contains("hidden");
+      el.hintBox.classList.toggle("hidden", !isHidden);
+      el.hintBtn.textContent = isHidden ? "🙈 隱藏提示" : "💡 看個小提示";
+    });
+
+    el.playNextBtn.addEventListener("click", () => {
+      renderRiddle(pickRandomIndex(state.currentIndex));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    el.wrongPlayAgainBtn.addEventListener("click", () => {
+      renderRiddle(pickRandomIndex(state.currentIndex));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+
+    el.celebrateAgainBtn.addEventListener("click", () => {
+      playChime("success");
+      fireConfetti();
+    });
+
+    el.soundToggle.addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      el.soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
+      el.soundLabel.textContent = state.soundEnabled ? "音效開" : "靜音";
+      if (state.soundEnabled) playChime("success");
+    });
+
+    el.fontToggle.addEventListener("click", () => {
+      state.fontLarge = !state.fontLarge;
+      document.documentElement.classList.toggle("font-large", state.fontLarge);
+      el.fontLabel.textContent = state.fontLarge ? "預設字" : "字放大";
+    });
+
+    function openModal() {
+      el.rulesModal.classList.remove("hidden");
+    }
+    function closeModal() {
+      el.rulesModal.classList.add("hidden");
+    }
+
+    el.rulesBtn.addEventListener("click", openModal);
+    el.closeRulesBtn.addEventListener("click", closeModal);
+    el.confirmRulesBtn.addEventListener("click", closeModal);
+    el.rulesModal.addEventListener("click", (e) => {
+      if (e.target === el.rulesModal) closeModal();
+    });
+
+    // Save last seen index safely so re-scans feel fresh on the same phone
+    function init() {
+      let lastIdx = -1;
+      try {
+        const stored = localStorage.getItem("lantern_last_idx");
+        if (stored !== null) {
+          const parsed = parseInt(stored, 10);
+          if (!Number.isNaN(parsed) && parsed >= 0 && parsed < RIDDLES.length) {
+            lastIdx = parsed;
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+      const nextIdx = pickRandomIndex(lastIdx);
+      try {
+        localStorage.setItem("lantern_last_idx", String(nextIdx));
+      } catch (e) {
+        // Ignore storage errors
+      }
+      renderRiddle(nextIdx);
+    }
+
+    init();
+  </script>
+</body>
+</html>
